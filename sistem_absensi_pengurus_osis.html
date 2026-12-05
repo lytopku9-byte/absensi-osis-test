@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Pengurus OSIS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4ff',
+                            100: '#e0e7ff',
+                            600: '#3730a3',
+                            700: '#312e81',
+                            800: '#1e1b4b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600/30 border border-indigo-400/30 p-2.5 rounded-xl flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-id-card-clip text-2xl text-indigo-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Sistem Absensi Pengurus OSIS</h1>
+                        <p class="text-xs sm:text-sm text-indigo-200">Portal Manajemen Kehadiran Rapat & Kegiatan Organisasi</p>
+                    </div>
+                </div>
+                
+                <!-- Navigasi Tab Utama -->
+                <div class="flex items-center bg-slate-950/50 p-1 rounded-xl border border-indigo-800/50 self-start sm:self-auto">
+                    <button onclick="switchTab('absensi')" id="tab-btn-absensi" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigo-600 text-white shadow">
+                        <i class="fa-solid fa-clipboard-user mr-1.5"></i> Absensi Aktif
+                    </button>
+                    <button onclick="switchTab('riwayat')" id="tab-btn-riwayat" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-indigo-200 hover:text-white">
+                        <i class="fa-solid fa-clock-rotate-left mr-1.5"></i> Riwayat (<span id="history-count">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- VIEW 1: ABSENSI AKTIF -->
+        <div id="view-absensi" class="space-y-6">
+            
+            <!-- Kartu Informasi Kegiatan & Statistik -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Form Detail Rapat / Kegiatan -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="w-2 h-6 bg-indigo-600 rounded-full"></span>
+                                Detail Rapat / Kegiatan
+                            </h2>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Auto-Save
+                            </span>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label for="event-title" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama Kegiatan / Agenda Rapat</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-bullhorn"></i>
+                                    </span>
+                                    <input type="text" id="event-title" placeholder="Contoh: Rapat Pleno Bulanan" 
+                                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="event-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal Pelaksanaan</label>
+                                    <div class="relative">
+                                        <input type="date" id="event-date" 
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="event-location" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tempat / Ruang</label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <i class="fa-solid fa-location-dot"></i>
+                                        </span>
+                                        <input type="text" id="event-location" placeholder="Ruang OSIS / Aula" 
+                                            class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Simpan Sesi ke Riwayat -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs text-slate-500">Selesai rapat? Arsipkan data:</span>
+                        <button onclick="saveSessionToHistory()" class="w-full sm:w-auto px-4 py-2 bg-indigo-900 hover:bg-indigo-800 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-box-archive"></i> Simpan Sesi ke Riwayat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Statistik Kehadiran Real-time -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="w-2 h-6 bg-emerald-500 rounded-full"></span>
+                                Statistik Kehadiran Real-Time
+                            </h2>
+                            <span id="attendance-percentage" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                0% Kehadiran
+                            </span>
+                        </div>
+
+                        <!-- Grid Kartu Angka -->
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <!-- Total -->
+                            <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-slate-500 mb-2">
+                                    <span class="text-xs font-semibold">Total</span>
+                                    <i class="fa-solid fa-users text-indigo-600"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-slate-800" id="stat-total">0</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Pengurus</div>
+                            </div>
+
+                            <!-- Hadir -->
+                            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-emerald-700 mb-2">
+                                    <span class="text-xs font-semibold">Hadir</span>
+                                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-emerald-700" id="stat-hadir">0</div>
+                                <div class="text-[11px] text-emerald-600/80 mt-0.5">Tepat/Telat</div>
+                            </div>
+
+                            <!-- Izin -->
+                            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-amber-700 mb-2">
+                                    <span class="text-xs font-semibold">Izin</span>
+                                    <i class="fa-solid fa-envelope-open-text text-amber-600"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-amber-700" id="stat-izin">0</div>
+                                <div class="text-[11px] text-amber-600/80 mt-0.5">Keterangan</div>
+                            </div>
+
+                            <!-- Sakit -->
+                            <div class="bg-orange-50/70 border border-orange-200 rounded-xl p-3.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-orange-700 mb-2">
+                                    <span class="text-xs font-semibold">Sakit</span>
+                                    <i class="fa-solid fa-notes-medical text-orange-600"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-orange-700" id="stat-sakit">0</div>
+                                <div class="text-[11px] text-orange-600/80 mt-0.5">Istirahat</div>
+                            </div>
+
+                            <!-- Alpha -->
+                            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-rose-700 mb-2">
+                                    <span class="text-xs font-semibold">Alpha</span>
+                                    <i class="fa-solid fa-circle-xmark text-rose-600"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-rose-700" id="stat-alpha">0</div>
+                                <div class="text-[11px] text-rose-600/80 mt-0.5">Tanpa Kabar</div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar Visual -->
+                        <div class="mt-4">
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+                                <div id="bar-hadir" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                <div id="bar-izin" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
+                                <div id="bar-sakit" class="bg-orange-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                <div id="bar-alpha" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Ekspor & Rekap -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs text-slate-500 font-medium">Bagikan / Unduh Laporan:</span>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <button onclick="copyWhatsAppReport()" class="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-sm"></i> Salin Rekap WA
+                            </button>
+                            <button onclick="exportToCSV()" class="flex-1 sm:flex-none px-4 py-2 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-file-csv text-sm"></i> Ekspor CSV (Excel)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar Kontrol: Pencarian, Filter, Aksi Massal, Tambah Anggota -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <!-- Pencarian -->
+                    <div class="relative flex-grow max-w-md">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="search-input" placeholder="Cari nama, kelas, atau jabatan/sekbid..." 
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                    </div>
+
+                    <!-- Aksi Cepat & Tambah Anggota -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="markAllPresent()" class="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-check-double"></i> Tandai Semua Hadir
+                        </button>
+                        <button onclick="openResetConfirm()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Absensi
+                        </button>
+                        <button onclick="toggleAddModal(true)" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i> Tambah Anggota
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Status Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <span class="text-xs font-semibold text-slate-400 mr-1"><i class="fa-solid fa-filter mr-1"></i>Filter:</span>
+                    <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-all whitespace-nowrap">
+                        Semua
+                    </button>
+                    <button onclick="setFilter('BELUM')" data-filter="BELUM" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap">
+                        Belum Diabsen
+                    </button>
+                    <button onclick="setFilter('Hadir')" data-filter="Hadir" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap">
+                        Hadir
+                    </button>
+                    <button onclick="setFilter('Izin')" data-filter="Izin" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap">
+                        Izin
+                    </button>
+                    <button onclick="setFilter('Sakit')" data-filter="Sakit" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap">
+                        Sakit
+                    </button>
+                    <button onclick="setFilter('Alpha')" data-filter="Alpha" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap">
+                        Alpha
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Pengurus OSIS (Responsif: Tabel di Desktop, Kartu di Mobile) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Desktop Table View -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4 w-12 text-center">No</th>
+                                <th class="py-3.5 px-4">Nama & Kelas</th>
+                                <th class="py-3.5 px-4">Jabatan / Sekbid</th>
+                                <th class="py-3.5 px-4 text-center">Status Kehadiran</th>
+                                <th class="py-3.5 px-4">Catatan / Keterangan</th>
+                                <th class="py-3.5 px-4 text-center w-24">Waktu</th>
+                                <th class="py-3.5 px-4 text-center w-16">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Card View -->
+                <div id="member-mobile-list" class="md:hidden divide-y divide-slate-200">
+                    <!-- Diisi oleh JavaScript -->
+                </div>
+
+                <!-- Empty State jika pencarian tidak ditemukan -->
+                <div id="empty-state" class="hidden py-12 px-4 text-center">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-100 text-slate-400 mb-3">
+                        <i class="fa-solid fa-user-slash text-2xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-700">Data Anggota Tidak Ditemukan</h3>
+                    <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau filter status kehadiran.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: RIWAYAT SESI ABSENSI -->
+        <div id="view-riwayat" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+                            Arsip Riwayat Absensi OSIS
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Daftar sesi rapat dan kegiatan yang telah disimpan secara lokal di perangkat ini.</p>
+                    </div>
+                    <button onclick="switchTab('absensi')" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-xl transition-all self-start sm:self-auto">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Kembali ke Absensi
+                    </button>
+                </div>
+
+                <div id="history-list" class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Kartu Riwayat akan di-render di sini -->
+                </div>
+
+                <div id="history-empty" class="py-12 text-center">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-100 text-slate-400 mb-3">
+                        <i class="fa-solid fa-folder-open text-2xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-700">Belum Ada Riwayat Tersimpan</h3>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Setelah selesai melakukan absensi rapat, klik tombol <strong>"Simpan Sesi ke Riwayat"</strong> untuk mengarsipkan laporan kehadiran.</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 Sistem Informasi Sekretariat OSIS. Data tersimpan otomatis di browser Anda.</p>
+            <button onclick="restoreDefaultMembers()" class="text-indigo-600 hover:text-indigo-800 font-medium underline">
+                Pulihkan Data Contoh Pengurus OSIS
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL: TAMBAH ANGGOTA BARU -->
+    <div id="modal-add" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden transform transition-all">
+            <div class="bg-indigo-900 px-5 py-4 flex items-center justify-between text-white">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus"></i> Tambah Pengurus OSIS
+                </h3>
+                <button onclick="toggleAddModal(false)" class="text-indigo-200 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="form-add-member" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input type="text" id="new-name" required placeholder="Contoh: Muhammad Rizky Pratama" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Kelas <span class="text-rose-500">*</span></label>
+                    <input type="text" id="new-class" required placeholder="Contoh: XI IPA 2 / XI-B" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Jabatan / Sekbid <span class="text-rose-500">*</span></label>
+                    <select id="new-role" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="Ketua OSIS">Ketua OSIS</option>
+                        <option value="Wakil Ketua OSIS">Wakil Ketua OSIS</option>
+                        <option value="Sekretaris Umum">Sekretaris Umum</option>
+                        <option value="Wakil Sekretaris">Wakil Sekretaris</option>
+                        <option value="Bendahara Umum">Bendahara Umum</option>
+                        <option value="Wakil Bendahara">Wakil Bendahara</option>
+                        <option value="Koordinator Sekbid 1 (Keimanan & Ketakwaan)">Koordinator Sekbid 1 (Keimanan & Ketakwaan)</option>
+                        <option value="Koordinator Sekbid 2 (Budi Pekerti & Akhlak)">Koordinator Sekbid 2 (Budi Pekerti & Akhlak)</option>
+                        <option value="Koordinator Sekbid 3 (Kepribadian Unggul & Bela Negara)">Koordinator Sekbid 3 (Kepribadian Unggul & Bela Negara)</option>
+                        <option value="Koordinator Sekbid 4 (Prestasi Akademik, Seni & Olahraga)">Koordinator Sekbid 4 (Prestasi Akademik, Seni & Olahraga)</option>
+                        <option value="Koordinator Sekbid 5 (Demokrasi, HAM & Lingkungan)">Koordinator Sekbid 5 (Demokrasi, HAM & Lingkungan)</option>
+                        <option value="Koordinator Sekbid 6 (Kreativitas, Keterampilan & Kewirausahaan)">Koordinator Sekbid 6 (Kreativitas, Keterampilan & Kewirausahaan)</option>
+                        <option value="Koordinator Sekbid 7 (Kualitas Jasmani, Kesehatan & Gizi)">Koordinator Sekbid 7 (Kualitas Jasmani, Kesehatan & Gizi)</option>
+                        <option value="Koordinator Sekbid 8 (Sastra & Budaya)">Koordinator Sekbid 8 (Sastra & Budaya)</option>
+                        <option value="Koordinator Sekbid 9 (TIK & Publikasi)">Koordinator Sekbid 9 (TIK & Publikasi)</option>
+                        <option value="Koordinator Sekbid 10 (Komunikasi Bahasa Inggris)">Koordinator Sekbid 10 (Komunikasi Bahasa Inggris)</option>
+                        <option value="Anggota Sekbid">Anggota Sekbid</option>
+                    </select>
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="toggleAddModal(false)" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all">
+                        Simpan Anggota
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI KUSTOM (Pengganti confirm()) -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div id="confirm-icon-bg" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                    <i id="confirm-icon" class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-title" class="font-bold text-slate-800 text-base">Konfirmasi Tindakan</h3>
+                    <p id="confirm-message" class="text-xs text-slate-600 mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">
+                    Batal
+                </button>
+                <button id="confirm-yes-btn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-all">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Kunci penyimpanan LocalStorage
+        const STORAGE_KEYS = {
+            MEMBERS: 'osis_absensi_members_v1',
+            EVENT: 'osis_absensi_event_v1',
+            HISTORY: 'osis_absensi_history_v1'
+        };
+
+        // Data Contoh Pengurus OSIS (12 Pengurus Inti & Koordinator Sekbid 1-6)
+        const DEFAULT_MEMBERS = [
+            { id: 'm1', name: 'Atharizz Calief Ramadhan', kelas: 'XI MIPA 1', role: 'Ketua OSIS', status: '', note: '', time: '' },
+            { id: 'm2', name: 'Nayla Putri Maharani', kelas: 'XI IPS 2', role: 'Wakil Ketua OSIS', status: '', note: '', time: '' },
+            { id: 'm3', name: 'Salsabila Azzahra', kelas: 'XI MIPA 3', role: 'Sekretaris Umum', status: '', note: '', time: '' },
+            { id: 'm4', name: 'Dimas Aditya Saputra', kelas: 'X-A', role: 'Wakil Sekretaris', status: '', note: '', time: '' },
+            { id: 'm5', name: 'Keisha Anindya Putri', kelas: 'XI IPS 1', role: 'Bendahara Umum', status: '', note: '', time: '' },
+            { id: 'm6', name: 'Raffi Ahmad Fauzan', kelas: 'X-D', role: 'Wakil Bendahara', status: '', note: '', time: '' },
+            { id: 'm7', name: 'Muhammad Farhan Al-Fatih', kelas: 'XI MIPA 2', role: 'Koordinator Sekbid 1 (Keimanan & Ketakwaan)', status: '', note: '', time: '' },
+            { id: 'm8', name: 'Aurellya Shafira', kelas: 'XI Bahasa', role: 'Koordinator Sekbid 2 (Budi Pekerti & Akhlak)', status: '', note: '', time: '' },
+            { id: 'm9', name: 'Bagas Prakoso Wibowo', kelas: 'XI MIPA 4', role: 'Koordinator Sekbid 3 (Kepribadian Unggul & Bela Negara)', status: '', note: '', time: '' },
+            { id: 'm10', name: 'Zaskia Mecca Nuraini', kelas: 'XI IPS 3', role: 'Koordinator Sekbid 4 (Prestasi Akademik, Seni & Olahraga)', status: '', note: '', time: '' },
+            { id: 'm11', name: 'Kevin Jonathan Wijaya', kelas: 'X-B', role: 'Koordinator Sekbid 5 (Demokrasi, HAM & Lingkungan)', status: '', note: '', time: '' },
+            { id: 'm12', name: 'Tiara Andini Kusuma', kelas: 'XI MIPA 1', role: 'Koordinator Sekbid 6 (Kreativitas, Keterampilan & Kewirausahaan)', status: '', note: '', time: '' }
+        ];
+
+        // State Aplikasi
+        let members = [];
+        let eventInfo = {
+            title: 'Rapat Pleno Pengurus OSIS',
+            date: new Date().toISOString().split('T')[0],
+            location: 'Ruang Sekretariat OSIS'
+        };
+        let historyRecords = [];
+        let currentFilter = 'ALL';
+        let searchQuery = '';
+        let confirmCallback = null;
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            setupEventListeners();
+            renderAll();
+        });
+
+        // Muat data dari LocalStorage
+        function loadFromStorage() {
+            try {
+                const savedMembers = localStorage.getItem(STORAGE_KEYS.MEMBERS);
+                members = savedMembers ? JSON.parse(savedMembers) : JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+
+                const savedEvent = localStorage.getItem(STORAGE_KEYS.EVENT);
+                if (savedEvent) {
+                    eventInfo = JSON.parse(savedEvent);
+                }
+
+                const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+                historyRecords = savedHistory ? JSON.parse(savedHistory) : [];
+            } catch (error) {
+                console.error('Gagal memuat data dari LocalStorage:', error);
+                members = JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+            }
+
+            // Set nilai input info kegiatan
+            document.getElementById('event-title').value = eventInfo.title || '';
+            document.getElementById('event-date').value = eventInfo.date || new Date().toISOString().split('T')[0];
+            document.getElementById('event-location').value = eventInfo.location || '';
+        }
+
+        // Simpan data ke LocalStorage
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
+                localStorage.setItem(STORAGE_KEYS.EVENT, JSON.stringify(eventInfo));
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyRecords));
+            } catch (error) {
+                console.error('Gagal menyimpan ke LocalStorage:', error);
+            }
+        }
+
+        // Pasang Event Listeners
+        function setupEventListeners() {
+            // Update info kegiatan otomatis
+            document.getElementById('event-title').addEventListener('input', (e) => {
+                eventInfo.title = e.target.value;
+                saveToStorage();
+            });
+            document.getElementById('event-date').addEventListener('change', (e) => {
+                eventInfo.date = e.target.value;
+                saveToStorage();
+            });
+            document.getElementById('event-location').addEventListener('input', (e) => {
+                eventInfo.location = e.target.value;
+                saveToStorage();
+            });
+
+            // Pencarian real-time
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                renderMemberList();
+            });
+
+            // Form tambah anggota
+            document.getElementById('form-add-member').addEventListener('submit', (e) => {
+                e.preventDefault();
+                addNewMember();
+            });
+        }
+
+        // Render keseluruhan UI
+        function renderAll() {
+            updateStatistics();
+            renderMemberList();
+            renderHistory();
+        }
+
+        // Hitung dan update statistik kehadiran
+        function updateStatistics() {
+            const total = members.length;
+            const hadir = members.filter(m => m.status === 'Hadir').length;
+            const izin = members.filter(m => m.status === 'Izin').length;
+            const sakit = members.filter(m => m.status === 'Sakit').length;
+            const alpha = members.filter(m => m.status === 'Alpha').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-hadir').textContent = hadir;
+            document.getElementById('stat-izin').textContent = izin;
+            document.getElementById('stat-sakit').textContent = sakit;
+            document.getElementById('stat-alpha').textContent = alpha;
+
+            // Persentase hadir
+            const pct = total > 0 ? Math.round((hadir / total) * 100) : 0;
+            document.getElementById('attendance-percentage').textContent = `${pct}% Kehadiran`;
+
+            // Update lebar progress bar
+            document.getElementById('bar-hadir').style.width = total > 0 ? `${(hadir / total) * 100}%` : '0%';
+            document.getElementById('bar-izin').style.width = total > 0 ? `${(izin / total) * 100}%` : '0%';
+            document.getElementById('bar-sakit').style.width = total > 0 ? `${(sakit / total) * 100}%` : '0%';
+            document.getElementById('bar-alpha').style.width = total > 0 ? `${(alpha / total) * 100}%` : '0%';
+
+            // Update badge jumlah riwayat
+            document.getElementById('history-count').textContent = historyRecords.length;
+        }
+
+        // Filter daftar anggota
+        function getFilteredMembers() {
+            return members.filter(member => {
+                const matchesSearch = 
+                    member.name.toLowerCase().includes(searchQuery) ||
+                    member.kelas.toLowerCase().includes(searchQuery) ||
+                    member.role.toLowerCase().includes(searchQuery);
+
+                if (!matchesSearch) return false;
+
+                if (currentFilter === 'ALL') return true;
+                if (currentFilter === 'BELUM') return !member.status || member.status === '';
+                return member.status === currentFilter;
+            });
+        }
+
+        // Render Daftar Anggota (Desktop & Mobile)
+        function renderMemberList() {
+            const filtered = getFilteredMembers();
+            const tbody = document.getElementById('member-table-body');
+            const mobileList = document.getElementById('member-mobile-list');
+            const emptyState = document.getElementById('empty-state');
+
+            tbody.innerHTML = '';
+            mobileList.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach((member, index) => {
+                // 1. Render baris tabel Desktop
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 text-center font-medium text-slate-400">${index + 1}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-bold text-slate-800">${escapeHTML(member.name)}</div>
+                        <div class="text-xs text-slate-500 font-medium mt-0.5">Kelas ${escapeHTML(member.kelas)}</div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-100">
+                            ${escapeHTML(member.role)}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center justify-center gap-1.5">
+                            ${renderStatusButtons(member.id, member.status, false)}
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <input type="text" value="${escapeHTML(member.note || '')}" 
+                            onchange="updateNote('${member.id}', this.value)"
+                            placeholder="Tambah catatan..." 
+                            class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        ${member.time 
+                            ? `<span class="text-xs font-mono font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-md">${member.time}</span>` 
+                            : `<span class="text-xs text-slate-300">-</span>`}
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <button onclick="confirmDeleteMember('${member.id}', '${escapeHTML(member.name)}')" title="Hapus Anggota"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                // 2. Render Kartu Mobile
+                const card = document.createElement('div');
+                card.className = 'p-4 space-y-3 bg-white';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-400">#${index + 1}</span>
+                                <h4 class="font-bold text-slate-800 text-sm">${escapeHTML(member.name)}</h4>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHTML(member.kelas)}</span>
+                                <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${escapeHTML(member.role)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            ${member.time ? `<span class="text-[11px] font-mono font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">${member.time}</span>` : ''}
+                            <button onclick="confirmDeleteMember('${member.id}', '${escapeHTML(member.name)}')" 
+                                class="p-2 text-slate-400 hover:text-rose-600 rounded-lg">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Status Full Width di Mobile agar mudah di-tap -->
+                    <div class="grid grid-cols-4 gap-1.5">
+                        ${renderStatusButtons(member.id, member.status, true)}
+                    </div>
+
+                    <!-- Input Catatan -->
+                    <div>
+                        <input type="text" value="${escapeHTML(member.note || '')}" 
+                            onchange="updateNote('${member.id}', this.value)"
+                            placeholder="Catatan (misal: Izin lomba, telat 10 menit)..." 
+                            class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                `;
+                mobileList.appendChild(card);
+            });
+        }
+
+        // Helper Render 4 Tombol Status (Hadir, Izin, Sakit, Alpha)
+        function renderStatusButtons(id, currentStatus, isMobile) {
+            const statuses = [
+                { key: 'Hadir', label: 'Hadir', activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm', idleClass: 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50' },
+                { key: 'Izin', label: 'Izin', activeClass: 'bg-amber-500 text-white border-amber-500 shadow-sm', idleClass: 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50' },
+                { key: 'Sakit', label: 'Sakit', activeClass: 'bg-orange-500 text-white border-orange-500 shadow-sm', idleClass: 'bg-white text-orange-700 border-orange-200 hover:bg-orange-50' },
+                { key: 'Alpha', label: 'Alpha', activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm', idleClass: 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50' }
+            ];
+
+            return statuses.map(s => {
+                const isSelected = currentStatus === s.key;
+                const styleClass = isSelected ? s.activeClass : s.idleClass;
+                const paddingClass = isMobile ? 'py-2 text-center justify-center' : 'px-2.5 py-1.5';
+                return `
+                    <button type="button" onclick="setAttendanceStatus('${id}', '${s.key}')" 
+                        class="${paddingClass} rounded-lg text-xs font-bold border transition-all active:scale-95 flex items-center gap-1 ${styleClass}">
+                        ${s.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Ubah status kehadiran anggota
+        function setAttendanceStatus(id, status) {
+            const index = members.findIndex(m => m.id === id);
+            if (index === -1) return;
+
+            // Jika diklik ulang status yang sama, batalkan status (toggle)
+            if (members[index].status === status) {
+                members[index].status = '';
+                members[index].time = '';
+            } else {
+                members[index].status = status;
+                members[index].time = getCurrentTime();
+            }
+
+            saveToStorage();
+            updateStatistics();
+            renderMemberList();
+        }
+
+        // Update catatan keterangan anggota
+        function updateNote(id, noteText) {
+            const index = members.findIndex(m => m.id === id);
+            if (index !== -1) {
+                members[index].note = noteText.trim();
+                saveToStorage();
+                showToast('Catatan keterangan disimpan', 'info');
+            }
+        }
+
+        // Tandai semua anggota Hadir
+        function markAllPresent() {
+            const now = getCurrentTime();
+            members.forEach(m => {
+                if (!m.status) {
+                    m.status = 'Hadir';
+                    m.time = now;
+                }
+            });
+            saveToStorage();
+            renderAll();
+            showToast('Semua anggota yang belum diabsen ditandai Hadir!', 'success');
+        }
+
+        // Reset seluruh status absensi
+        function openResetConfirm() {
+            openConfirmModal(
+                'Reset Absensi Sesi Ini?',
+                'Semua status kehadiran, waktu, dan catatan keterangan anggota akan dikosongkan. Daftar nama anggota tetap aman.',
+                'Ya, Reset Semua',
+                () => {
+                    members.forEach(m => {
+                        m.status = '';
+                        m.note = '';
+                        m.time = '';
+                    });
+                    saveToStorage();
+                    renderAll();
+                    showToast('Absensi berhasil di-reset.', 'info');
+                }
+            );
+        }
+
+        // Filter status pills
+        function setFilter(filterKey) {
+            currentFilter = filterKey;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filterKey) {
+                    btn.className = 'filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-all whitespace-nowrap shadow-sm';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all whitespace-nowrap';
+                }
+            });
+            renderMemberList();
+        }
+
+        // Buka / Tutup Modal Tambah Anggota
+        function toggleAddModal(show) {
+            const modal = document.getElementById('modal-add');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('new-name').focus();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('form-add-member').reset();
+            }
+        }
+
+        // Tambah anggota baru ke daftar
+        function addNewMember() {
+            const name = document.getElementById('new-name').value.trim();
+            const kelas = document.getElementById('new-class').value.trim();
+            const role = document.getElementById('new-role').value;
+
+            if (!name || !kelas) return;
+
+            const newMember = {
+                id: 'm_' + Date.now(),
+                name: name,
+                kelas: kelas,
+                role: role,
+                status: '',
+                note: '',
+                time: ''
+            };
+
+            members.push(newMember);
+            saveToStorage();
+            toggleAddModal(false);
+            renderAll();
+            showToast(`${name} berhasil ditambahkan ke daftar pengurus!`, 'success');
+        }
+
+        // Konfirmasi Hapus Anggota
+        function confirmDeleteMember(id, name) {
+            openConfirmModal(
+                'Hapus Pengurus OSIS?',
+                `Apakah Anda yakin ingin menghapus "${name}" dari daftar pengurus OSIS?`,
+                'Hapus Anggota',
+                () => {
+                    members = members.filter(m => m.id !== id);
+                    saveToStorage();
+                    renderAll();
+                    showToast(`${name} telah dihapus dari daftar.`, 'info');
+                }
+            );
+        }
+
+        // Pulihkan daftar anggota default
+        function restoreDefaultMembers() {
+            openConfirmModal(
+                'Pulihkan Data Contoh?',
+                'Daftar pengurus akan dikembalikan ke 12 data contoh awal pengurus OSIS. Data saat ini akan diganti.',
+                'Ya, Pulihkan',
+                () => {
+                    members = JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+                    saveToStorage();
+                    renderAll();
+                    showToast('Data contoh pengurus OSIS berhasil dipulihkan.', 'success');
+                }
+            );
+        }
+
+        // Salin Rekap ke Clipboard untuk WhatsApp
+        function copyWhatsAppReport() {
+            const title = eventInfo.title || 'Rapat Pengurus OSIS';
+            const dateFormatted = formatDateIndo(eventInfo.date);
+            const location = eventInfo.location || '-';
+
+            const total = members.length;
+            const hadirList = members.filter(m => m.status === 'Hadir');
+            const izinList = members.filter(m => m.status === 'Izin');
+            const sakitList = members.filter(m => m.status === 'Sakit');
+            const alphaList = members.filter(m => m.status === 'Alpha');
+            const belumList = members.filter(m => !m.status);
+
+            let text = `*📋 REKAP ABSENSI PENGURUS OSIS*\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━━━\n`;
+            text += `*Agenda:* ${title}\n`;
+            text += `*Tanggal:* ${dateFormatted}\n`;
+            text += `*Tempat:* ${location}\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+            text += `*📊 RINGKASAN KEHADIRAN:*\n`;
+            text += `• Total Pengurus: ${total}\n`;
+            text += `✅ Hadir: ${hadirList.length}\n`;
+            text += `📩 Izin: ${izinList.length}\n`;
+            text += `🏥 Sakit: ${sakitList.length}\n`;
+            text += `❌ Alpha: ${alphaList.length}\n`;
+            if (belumList.length > 0) {
+                text += `⏳ Belum Diabsen: ${belumList.length}\n`;
+            }
+            text += `\n`;
+
+            if (hadirList.length > 0) {
+                text += `*✅ DAFTAR HADIR (${hadirList.length}):*\n`;
+                hadirList.forEach((m, i) => {
+                    const noteStr = m.note ? ` _(${m.note})_` : '';
+                    const timeStr = m.time ? ` [${m.time}]` : '';
+                    text += `${i + 1}. ${m.name} (${m.kelas})${timeStr}${noteStr}\n`;
+                });
+                text += `\n`;
+            }
+
+            if (izinList.length > 0) {
+                text += `*📩 IZIN (${izinList.length}):*\n`;
+                izinList.forEach((m, i) => {
+                    const noteStr = m.note ? ` - ${m.note}` : '';
+                    text += `${i + 1}. ${m.name} (${m.kelas})${noteStr}\n`;
+                });
+                text += `\n`;
+            }
+
+            if (sakitList.length > 0) {
+                text += `*🏥 SAKIT (${sakitList.length}):*\n`;
+                sakitList.forEach((m, i) => {
+                    const noteStr = m.note ? ` - ${m.note}` : '';
+                    text += `${i + 1}. ${m.name} (${m.kelas})${noteStr}\n`;
+                });
+                text += `\n`;
+            }
+
+            if (alphaList.length > 0) {
+                text += `*❌ ALPHA / TANPA KETERANGAN (${alphaList.length}):*\n`;
+                alphaList.forEach((m, i) => {
+                    const noteStr = m.note ? ` - ${m.note}` : '';
+                    text += `${i + 1}. ${m.name} (${m.kelas})${noteStr}\n`;
+                });
+                text += `\n`;
+            }
+
+            text += `_Dicatat melalui Sistem Absensi Pengurus OSIS_`;
+
+            // Salin ke clipboard menggunakan metode komplit (compatible iframe)
+            copyTextToClipboard(text);
+        }
+
+        // Helper Copy Text ke Clipboard
+        function copyTextToClipboard(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('Rekap absensi berhasil disalin! Siap ditempel di WhatsApp.', 'success');
+                } else {
+                    showToast('Gagal menyalin teks ke clipboard.', 'error');
+                }
+            } catch (err) {
+                showToast('Browser tidak mendukung penyalinan otomatis.', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Ekspor Data ke CSV (Excel)
+        function exportToCSV() {
+            const title = (eventInfo.title || 'Absensi_OSIS').replace(/[^a-zA-Z0-9]/g, '_');
+            const dateStr = eventInfo.date || new Date().toISOString().split('T')[0];
+
+            // Header CSV dengan BOM UTF-8 agar karakter terbaca rapi di Excel
+            let csvContent = '\uFEFF';
+            csvContent += `"LAPORAN ABSENSI PENGURUS OSIS"\n`;
+            csvContent += `"Kegiatan","${(eventInfo.title || '-').replace(/"/g, '""')}"\n`;
+            csvContent += `"Tanggal","${formatDateIndo(eventInfo.date)}"\n`;
+            csvContent += `"Tempat","${(eventInfo.location || '-').replace(/"/g, '""')}"\n\n`;
+            csvContent += `"No","Nama Lengkap","Kelas","Jabatan / Sekbid","Status Kehadiran","Waktu Catat","Catatan / Keterangan"\n`;
+
+            members.forEach((m, idx) => {
+                const status = m.status || 'Belum Diabsen';
+                const time = m.time || '-';
+                const note = (m.note || '-').replace(/"/g, '""');
+                const name = m.name.replace(/"/g, '""');
+                const kelas = m.kelas.replace(/"/g, '""');
+                const role = m.role.replace(/"/g, '""');
+
+                csvContent += `"${idx + 1}","${name}","${kelas}","${role}","${status}","${time}","${note}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Absensi_${title}_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File laporan CSV (Excel) berhasil diunduh!', 'success');
+        }
+
+        // Simpan Sesi ke Riwayat
+        function saveSessionToHistory() {
+            const title = eventInfo.title.trim() || 'Rapat Pengurus OSIS';
+            const total = members.length;
+            const hadir = members.filter(m => m.status === 'Hadir').length;
+            const izin = members.filter(m => m.status === 'Izin').length;
+            const sakit = members.filter(m => m.status === 'Sakit').length;
+            const alpha = members.filter(m => m.status === 'Alpha').length;
+
+            const record = {
+                id: 'hist_' + Date.now(),
+                savedAt: new Date().toLocaleString('id-ID'),
+                title: title,
+                date: eventInfo.date,
+                location: eventInfo.location || '-',
+                stats: { total, hadir, izin, sakit, alpha },
+                membersSnapshot: JSON.parse(JSON.stringify(members))
+            };
+
+            historyRecords.unshift(record);
+            saveToStorage();
+            updateStatistics();
+            renderHistory();
+            showToast(`Sesi "${title}" berhasil diarsipkan ke Riwayat!`, 'success');
+        }
+
+        // Render Daftar Riwayat
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const emptyEl = document.getElementById('history-empty');
+
+            listEl.innerHTML = '';
+
+            if (historyRecords.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            } else {
+                emptyEl.classList.add('hidden');
+            }
+
+            historyRecords.forEach(rec => {
+                const pct = rec.stats.total > 0 ? Math.round((rec.stats.hadir / rec.stats.total) * 100) : 0;
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-xl p-4 bg-slate-50/50 hover:bg-white transition-all flex flex-col justify-between gap-3';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-100">
+                                <i class="fa-regular fa-calendar mr-1"></i> ${formatDateIndo(rec.date)}
+                            </span>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+                                ${pct}% Hadir
+                            </span>
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-base mt-2">${escapeHTML(rec.title)}</h4>
+                        <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i> ${escapeHTML(rec.location)} • Disimpan: ${rec.savedAt}</p>
+                        
+                        <div class="grid grid-cols-4 gap-2 mt-3 text-center">
+                            <div class="bg-white border border-slate-200 rounded-lg py-1.5">
+                                <div class="text-xs font-extrabold text-emerald-600">${rec.stats.hadir}</div>
+                                <div class="text-[10px] text-slate-500">Hadir</div>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg py-1.5">
+                                <div class="text-xs font-extrabold text-amber-600">${rec.stats.izin}</div>
+                                <div class="text-[10px] text-slate-500">Izin</div>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg py-1.5">
+                                <div class="text-xs font-extrabold text-orange-600">${rec.stats.sakit}</div>
+                                <div class="text-[10px] text-slate-500">Sakit</div>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg py-1.5">
+                                <div class="text-xs font-extrabold text-rose-600">${rec.stats.alpha}</div>
+                                <div class="text-[10px] text-slate-500">Alpha</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                        <button onclick="loadHistorySession('${rec.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-folder-open"></i> Muat ke Editor
+                        </button>
+                        <button onclick="deleteHistorySession('${rec.id}')" class="px-3 py-1.5 text-rose-600 hover:bg-rose-50 text-xs font-semibold rounded-lg transition-all">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Hapus
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        // Muat sesi dari riwayat ke halaman utama
+        function loadHistorySession(id) {
+            const record = historyRecords.find(r => r.id === id);
+            if (!record) return;
+
+            openConfirmModal(
+                'Muat Sesi Riwayat?',
+                `Data absensi aktif saat ini akan diganti dengan arsip "${record.title}". Pastikan Anda sudah menyimpan sesi saat ini jika diperlukan.`,
+                'Muat Sesi',
+                () => {
+                    eventInfo = {
+                        title: record.title,
+                        date: record.date,
+                        location: record.location
+                    };
+                    members = JSON.parse(JSON.stringify(record.membersSnapshot));
+                    
+                    document.getElementById('event-title').value = eventInfo.title;
+                    document.getElementById('event-date').value = eventInfo.date;
+                    document.getElementById('event-location').value = eventInfo.location;
+
+                    saveToStorage();
+                    renderAll();
+                    switchTab('absensi');
+                    showToast('Sesi riwayat berhasil dimuat!', 'success');
+                }
+            );
+        }
+
+        // Hapus satu item riwayat
+        function deleteHistorySession(id) {
+            openConfirmModal(
+                'Hapus Arsip Riwayat?',
+                'Arsip sesi absensi ini akan dihapus secara permanen dari perangkat Anda.',
+                'Hapus Arsip',
+                () => {
+                    historyRecords = historyRecords.filter(r => r.id !== id);
+                    saveToStorage();
+                    updateStatistics();
+                    renderHistory();
+                    showToast('Arsip riwayat dihapus.', 'info');
+                }
+            );
+        }
+
+        // Navigasi Tab (Absensi Aktif vs Riwayat)
+        function switchTab(tabName) {
+            const viewAbsensi = document.getElementById('view-absensi');
+            const viewRiwayat = document.getElementById('view-riwayat');
+            const btnAbsensi = document.getElementById('tab-btn-absensi');
+            const btnRiwayat = document.getElementById('tab-btn-riwayat');
+
+            if (tabName === 'absensi') {
+                viewAbsensi.classList.remove('hidden');
+                viewRiwayat.classList.add('hidden');
+                btnAbsensi.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+                btnRiwayat.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-indigo-200 hover:text-white';
+            } else {
+                viewAbsensi.classList.add('hidden');
+                viewRiwayat.classList.remove('hidden');
+                btnRiwayat.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+                btnAbsensi.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-indigo-200 hover:text-white';
+                renderHistory();
+            }
+        }
+
+        // Modal Konfirmasi Kustom
+        function openConfirmModal(title, message, yesText, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.textContent = yesText;
+            
+            confirmCallback = callback;
+            yesBtn.onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        // Notifikasi Toast
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-900 text-white border-slate-700';
+            let iconHtml = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+
+            if (type === 'error') {
+                bgClass = 'bg-rose-900 text-white border-rose-700';
+                iconHtml = '<i class="fa-solid fa-circle-exclamation text-rose-300"></i>';
+            } else if (type === 'info') {
+                bgClass = 'bg-indigo-950 text-white border-indigo-800';
+                iconHtml = '<i class="fa-solid fa-circle-info text-indigo-300"></i>';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transform transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `${iconHtml} <span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+
+            // Animasi masuk
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Hilang otomatis setelah 3 detik
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Helper Format Waktu (HH:MM)
+        function getCurrentTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        // Helper Format Tanggal Indonesia
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            try {
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', options);
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        // Helper Keamanan XSS
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+    </script>
+</body>
+</html>
